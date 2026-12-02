@@ -18,6 +18,7 @@
   ],
   "scripts": {
     "build": "yarn workspaces foreach --parallel --topological --verbose run build",
+    "postinstall": "husky",
     "lint": "yarn lint:eslint && yarn lint:misc --check",
     "lint:eslint": "eslint . --cache",
     "lint:fix": "yarn lint:eslint --fix && yarn lint:misc --write",
@@ -52,6 +53,8 @@
     "eslint-plugin-n": "^17.10.3",
     "eslint-plugin-prettier": "^5.2.1",
     "eslint-plugin-promise": "^7.1.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.3.3",
     "prettier-plugin-packagejson": "^2.2.18",
     "sharp": "^0.32.6",
@@ -64,6 +67,7 @@
   },
   "lavamoat": {
     "allowScripts": {
+      "$root$": true,
       "@lavamoat/preinstall-always-fail": false,
       "sharp": true
     }
