@@ -24,7 +24,8 @@
     "lint:fix": "yarn lint:eslint --fix && yarn lint:misc --write",
     "lint:misc": "prettier '**/*.json' '**/*.md' '**/*.yml' '!.yarnrc.yml' --ignore-path .gitignore --no-error-on-unmatched-pattern",
     "start": "yarn workspaces foreach --parallel --interlaced --verbose run start",
-    "test": "yarn workspace @zkp2p/peer-cash-snap run test"
+    "test": "yarn workspace @zkp2p/peer-cash-snap run test",
+    "typecheck": "tsc --noEmit --project packages/snap && tsc --noEmit --project packages/site"
   },
   "resolutions": {
     "body-parser@1.20.3": "npm:1.20.9",

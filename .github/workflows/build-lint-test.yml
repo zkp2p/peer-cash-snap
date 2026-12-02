@@ -279,6 +279,8 @@ jobs:
           exit 1
       - name: Lint
         run: yarn lint
+      - name: Typecheck
+        run: yarn typecheck
       - name: Require clean working directory
         shell: bash
         run: |
