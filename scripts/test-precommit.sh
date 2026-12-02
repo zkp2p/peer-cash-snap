@@ -122,3 +122,47 @@ commit 'test: untrack doc' || fail 'untracking a doc was rejected'
 [[ $(sha256sum <"$doc") == "$expected" ]] || fail "$doc lost its local contents"
 [[ -z $(git ls-tree HEAD -- "$doc") ]] || fail "$doc is still tracked"
 echo 'ok: untracked doc kept its local-only edits'
+
+# 6. Staged paths with a double quote and a space reach Prettier and ESLint
+# intact: formatting lands in the index, unstaged edits stay out of the commit,
+# and lint errors still reject the commit.
+src='packages/snap/src/quote "and space.ts'
+json='packages/snap/quote "and space.json'
+printf 'export const quoted = "x"\n' >"$src"
+printf '{"quoted":1}\n' >"$json"
+git add -- "$src" "$json"
+echo '// unstaged' >>"$src"
+commit 'test: quoted names' || fail 'files with quoted names were rejected'
+[[ $(git show "HEAD:$src") == "export const quoted = 'x';" ]] ||
+  fail "$src was not formatted in the commit"
+[[ $(git show "HEAD:$json") == '{ "quoted": 1 }' ]] ||
+  fail "$json was not formatted in the commit"
+[[ $(<"$src") == $'export const quoted = \'x\';\n// unstaged' ]] ||
+  fail "$src lost its unstaged edit"
+echo 'ok: quoted names formatted in the index; unstaged edit kept out'
+git checkout --quiet -- "$src"
+
+printf 'export const quoted = () => {\n  const unused = 1;\n};\n' >"$src"
+git add -- "$src"
+before=$(state | sha256sum)
+if commit 'test: lint error in a quoted name'; then
+  fail 'a lint error in a quoted name was committed'
+fi
+grep -qF 'quote "and space.ts' "$log" && grep -q 'no-unused-vars' "$log" ||
+  fail 'the hook failed, but not on the lint error'
+[[ $(state | sha256sum) == "$before" ]] ||
+  fail 'the rejected commit changed the index or the worktree'
+echo 'ok: lint error in a quoted name rejected; state kept'
+git reset --quiet --hard
+
+# 7. The vendored Yarn files are never reformatted.
+yarnfile='.yarn/plugins/quote "and space.cjs'
+printf 'module.exports = "x"\n' >"$yarnfile"
+printf 'enableTelemetry:   false\n' >>.yarnrc.yml
+git add -- "$yarnfile" .yarnrc.yml
+commit 'test: yarn files' || fail 'yarn files were rejected'
+[[ $(git show "HEAD:$yarnfile") == 'module.exports = "x"' ]] ||
+  fail "$yarnfile was reformatted"
+git show HEAD:.yarnrc.yml | grep -qx 'enableTelemetry:   false' ||
+  fail '.yarnrc.yml was reformatted'
+echo 'ok: .yarn/ and .yarnrc.yml left as staged'
