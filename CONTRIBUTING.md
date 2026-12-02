@@ -23,13 +23,15 @@ Run these before opening a pull request. CI runs the same set.
 
 ```shell
 yarn lint    # ESLint (flat config) + Prettier
+yarn typecheck  # tsc --noEmit for the snap and the site
 yarn build   # builds both workspaces
 yarn test    # @metamask/snaps-jest against the built bundle
 ```
 
-`yarn lint:fix` fixes what it can. The site is additionally type-checked with
-`tsc --noEmit`, which is what proves the cross-workspace type imports in
-`packages/site/src/types/cash.ts` still line up with the snap.
+`yarn lint:fix` fixes what it can. `yarn typecheck` runs `tsc --noEmit` on
+both workspaces (the builds strip types without checking them), which is what
+proves the cross-workspace type imports in `packages/site/src/types/cash.ts`
+still line up with the snap.
 
 ## The manifest shasum
 

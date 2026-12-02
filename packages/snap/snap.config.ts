@@ -1,6 +1,5 @@
 import type { SnapConfig } from '@metamask/snaps-cli';
 import { resolve } from 'path';
-import { NormalModuleReplacementPlugin } from 'webpack';
 
 const relaySdkStub = resolve(__dirname, 'src/stubs/relay-sdk.ts');
 const attestationStub = resolve(__dirname, 'src/stubs/zkp2p-attestation.ts');
@@ -43,10 +42,16 @@ const config: SnapConfig = {
     // config makes the Tempo chain definitions pure, so they tree-shake out.
     webpackConfig.plugins = [
       ...(webpackConfig.plugins ?? []),
-      new NormalModuleReplacementPlugin(
-        /tempo[\\/]chainConfig\.js$/u,
-        viemTempoChainConfigStub,
-      ),
+      {
+        // Build the plugin from the compiler's own webpack (snaps-cli bundles
+        // its own copy), so plugin and compiler share one webpack version.
+        apply(compiler) {
+          new compiler.webpack.NormalModuleReplacementPlugin(
+            /tempo[\\/]chainConfig\.js$/u,
+            viemTempoChainConfigStub,
+          ).apply(compiler);
+        },
+      },
     ];
 
     return webpackConfig;

@@ -173,7 +173,10 @@ function toSnapError(error: unknown): SnapError {
   if (isCashError(error)) {
     return new SnapError(
       `${error.message}${error.remediation ? ` ${error.remediation}` : ''}`,
-      error.toJSON() as unknown as Json,
+      // `toJSON()` returns the `CashErrorShape` interface, which has no index
+      // signature (and types optional fields as `T | undefined`), so it cannot
+      // be checked structurally against `SnapError`'s data parameter.
+      error.toJSON() as unknown as Record<string, Json>,
     );
   }
   return new SnapError(
