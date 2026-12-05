@@ -45,7 +45,10 @@ state() {
   git status --porcelain=v1 -z --untracked-files=all
 }
 
-# 1. An ordinary snap source change passes (the second commit is warm).
+# 1. Snap source changes commit despite an unfinished unstaged config.
+cp lint-staged.config.cjs "$scratch/config"
+printf '\nconst draft = {\n' >>lint-staged.config.cjs
+cp lint-staged.config.cjs "$scratch/unstaged-config"
 for run in cold warm; do
   echo "// precommit-test $run" >>packages/snap/src/constants.ts
   git add packages/snap/src/constants.ts
@@ -56,6 +59,9 @@ for run in cold warm; do
     fail 'the staged type-check did not run'
   echo "ok: $run source change committed in ${secs}s"
 done
+cmp -s lint-staged.config.cjs "$scratch/unstaged-config" || fail 'unstaged config was changed'
+git show HEAD:lint-staged.config.cjs | cmp -s - "$scratch/config" || fail 'unstaged config was committed'
+cp "$scratch/config" lint-staged.config.cjs
 
 # 2. A staged type error is rejected even when an unstaged fix to the same file
 # makes the worktree type-check (the file is partially staged).
