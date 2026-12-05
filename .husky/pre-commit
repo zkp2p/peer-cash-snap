@@ -1,2 +1,10 @@
-yarn lint-staged --concurrent false
+# lint-staged reads its config before it hides unstaged work.
+dir=$(mktemp -d node_modules/.lint-staged-config.XXXXXX)
+trap 'rm -rf "$dir"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+config="$dir/lint-staged.config.cjs"
+git cat-file blob :lint-staged.config.cjs >"$config"
+yarn lint-staged --config "$config" --concurrent false
 node scripts/check-staged-types.cjs
